@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { CartDrawer } from "@/components/cart/CartDrawer";
 
 export default function CustomerLayout({
   children,
@@ -21,7 +22,7 @@ export default function CustomerLayout({
 
       <Footer />
 
-      {/* TODO (Member 03): Add CartDrawer here */}
+      <CartDrawer />
     </>
   );
 }
