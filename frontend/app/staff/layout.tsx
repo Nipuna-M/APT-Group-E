@@ -23,7 +23,7 @@ export default function StaffLayout({
 }) {
   const { user, loading: authLoading } = useAuth();
 
-  if (authLoading) {
+if (authLoading) {
     return (
       <main className="min-h-screen flex-1 bg-[#F8FAFC]">{children}</main>
     );

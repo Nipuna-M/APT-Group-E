@@ -44,6 +44,36 @@ export class ApiError extends Error {
   }
 }
 
+function extractErrorMessage(data: unknown, status: number): string {
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const record = data as Record<string, unknown>;
+    if (typeof record.detail === "string" && record.detail.trim()) {
+      return record.detail.trim();
+    }
+
+    const parts: string[] = [];
+    for (const [key, value] of Object.entries(record)) {
+      const message = Array.isArray(value)
+        ? value.filter((item) => typeof item === "string").join(" ")
+        : typeof value === "string"
+          ? value
+          : "";
+      if (!message.trim()) continue;
+      parts.push(
+        key === "non_field_errors"
+          ? message.trim()
+          : `${key}: ${message.trim()}`
+      );
+    }
+
+    if (parts.length > 0) {
+      return parts.join(" · ");
+    }
+  }
+
+  return `Request failed (${status})`;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {}
@@ -51,7 +81,9 @@ async function request<T>(
   const token = getStoredToken();
 
   const headers = new Headers(options.headers);
-  headers.set("Content-Type", "application/json");
+  if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
 
   if (token) {
     headers.set("Authorization", `Token ${token}`);
@@ -66,7 +98,7 @@ async function request<T>(
 
   if (!response.ok) {
     throw new ApiError(
-      data?.detail || `Request failed (${response.status})`,
+      extractErrorMessage(data, response.status),
       response.status
     );
   }
@@ -128,27 +160,31 @@ export const api = {
   getMenuItem: (id: number) =>
     request<MenuItem>(`/api/menu-items/${id}/`),
 
-  createMenuItem: (payload: {
-    name: string;
-    description: string;
-    price: number;
-    category: MenuCategory;
-    image?: string;
-    artworkKey?: string;
-    is_available: boolean;
-  }) =>
+  createMenuItem: (
+    payload:
+      | {
+          name: string;
+          description: string;
+          price: number;
+          category: MenuCategory;
+          image?: string;
+          artworkKey?: string;
+          is_available: boolean;
+        }
+      | FormData
+  ) =>
     request<MenuItem>("/api/menu-items/", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
 
   updateMenuItem: (
     id: number,
-    payload: Partial<Omit<MenuItem, "id">>
+    payload: Partial<Omit<MenuItem, "id">> | FormData
   ) =>
     request<MenuItem>(`/api/menu-items/${id}/`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
 
   deactivateMenuItem: (id: number) =>
