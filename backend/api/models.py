@@ -55,3 +55,13 @@ class OrderItem(models.Model):
     @property
     def subtotal(self):
         return self.quantity * self.unit_price
+
+
+    
+class Profile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="profile")
+    student_or_staff_id = models.CharField(max_length=30, blank=True)
+
+    def __str__(self):
+        return f"{self.user} - {self.student_or_staff_id}"
