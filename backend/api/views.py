@@ -8,10 +8,21 @@ from rest_framework.views import APIView
 from .serializers import RegisterSerializer, UserSerializer
 
 
+def auth_data(user):
+    token, _ = Token.objects.get_or_create(user=user)
+    return {"token": token.key, "user": UserSerializer(user).data}
+
+
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     authentication_classes = []
     permission_classes = [AllowAny]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(auth_data(user), status=status.HTTP_201_CREATED)
 
 
 class LoginView(ObtainAuthToken):
@@ -19,9 +30,7 @@ class LoginView(ObtainAuthToken):
         serializer = self.serializer_class(data=request.data,
                                            context={"request": request})
         serializer.is_valid(raise_exception=True)
-        user = serializer.validated_data["user"]
-        token, _ = Token.objects.get_or_create(user=user)
-        return Response({"token": token.key, "is_staff": user.is_staff})
+        return Response(auth_data(serializer.validated_data["user"]))
 
 
 class LogoutView(APIView):
@@ -36,4 +45,4 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(UserSerializer(request.user).data)
+        return Response({"user": UserSerializer(request.user).data})
